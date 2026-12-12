@@ -201,7 +201,8 @@ document.getElementById('saveBtn').innerText="✅ SAVED - Pindutin ulit kung may
 }catch(e){ status.innerText="❌ Hindi nag-save. Check internet mo at ulitin."; document.getElementById('saveBtn').innerText="💾 SAVE TO GOOGLE SHEETS - ULITIN"; }
 }
 const now = new Date(new Date().toLocaleString("en-US", {timeZone:"Asia/Manila"}));
-const months = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVOVEMBER","DECEMBER"];
+const months = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+
 document.getElementById('date').value = months[now.getMonth()] + ". " + now.getDate() + ", " + now.getFullYear();
 renderChips(); addMobile("MOBILE 01","BALINTAWAK S/B"); refreshDispatch();
 </script>

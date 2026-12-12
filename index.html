@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
@@ -24,6 +23,7 @@ h2{text-align:center;color:#0a84ff;font-size:16px}
 button{width:100%;padding:12px;margin-top:8px;border:none;border-radius:8px;font-weight:bold}
 .add{background:#30d158;color:#fff}
 .gen{background:#0a84ff;color:#fff}
+.saveBtn{background:#ffcc02;color:#000}
 .copy{background:#ffcc02;color:#000;display:none}
 textarea#out{width:100%;background:#000;color:#fff;padding:8px;font-size:12px;line-height:1.25;border:none;box-sizing:border-box;white-space:pre;display:none}
 input{width:100%;padding:10px;border-radius:8px;background:#222;color:#fff;border:1px solid #555;box-sizing:border-box}
@@ -67,6 +67,8 @@ input{width:100%;padding:10px;border-radius:8px;background:#222;color:#fff;borde
 <select id="supb" class="final" onchange="enforce()" style="margin-top:6px"></select>
 </div>
 <button class="gen" onclick="gen()">Generate Report</button>
+<button class="saveBtn" id="saveBtn" onclick="saveToSheets()">💾 SAVE TO GOOGLE SHEETS</button>
+<div id="saveStatus" style="text-align:center;font-size:12px;color:#ffcc02;margin-top:6px"></div>
 <button class="copy" id="copyBtn" onclick="copyR()">📋 Copy Report</button>
 <textarea id="out" readonly rows="30" onclick="copyR()"></textarea>
 <p style="text-align:center;font-size:12px;color:#ffcc02">Diinan mo matagal yung itim na box > Select All > Copy</p>
@@ -84,176 +86,124 @@ input{width:100%;padding:10px;border-radius:8px;background:#222;color:#fff;borde
 </div>
 </div>
 <script>
-const all=["BAYAUA","DOMAGTOY","DUMPIT","ROMEN","LAZARO","IGNALIG","CUARTEROS","BUENO","CONTAWE","CARBONEL","PALAD","NATADA"];
-const fullNames={
-  "BAYAUA":"TA3 BAYAUA, J.R.C.",
-  "DOMAGTOY":"TA3 DOMAGTOY, R.E.",
-  "DUMPIT":"TA1 DUMPIT, J.M.I.",
-  "ROMEN":"TA3 ROMEN, M.L.",
-  "LAZARO":"TA1 LAZARO, R.A. JR",
-  "IGNALIG":"TA1 IGNALIG, F.H.",
-  "CUARTEROS":"TA1 CUARTEROS, R.L.",
-  "BUENO":"TA3 BUENO, C.A.",
-  "CONTAWE":"TA2 CONTAWE, D.B.",
-  "CARBONEL":"TA3 CARBONEL, H.F.",
-  "PALAD":"TA1 PALAD, G.F.",
-  "NATADA":"TA2 NATADA, M.B."
-};
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxLv_-ACHf3Q-cov7HuUBoPYgCI-BNwah2ZbgSY9_mXNuCoSqY95dOcUJIKqFicKjax/exec";
+const all=[ "BAYAUA", "BUENO", "CARBONEL", "CONTAWE", "CUARTEROS", "DOMAGTOY", "DUMPIT", "IGNALIG", "LAZARO", "NATADA", "PALAD", "ROMEN" ];
+const fullNames={"BAYAUA":"TA3 BAYAUA, J.R.C.","DOMAGTOY":"TA3 DOMAGTOY, R.E.","DUMPIT":"TA1 DUMPIT, J.M.I.","ROMEN":"TA3 ROMEN, M.L.","LAZARO":"TA1 LAZARO, R.A. JR","IGNALIG":"TA1 IGNALIG, F.H.","CUARTEROS":"TA1 CUARTEROS, R.L.","BUENO":"TA3 BUENO, C.A.","CONTAWE":"TA2 CONTAWE, D.B.","CARBONEL":"TA3 CARBONEL, H.F.","PALAD":"TA1 PALAD, G.F.","NATADA":"TA2 NATADA, M.B."};
 function full(n){ return fullNames[n] || n; }
-const mobiles=["MOBILE 01","MOBILE 05","MOBILE 06","MOBILE 07","SBY MOBILE","MOBILE 02","MOBILE PATROL"];
-const aors=["BALINTAWAK S/B","BALINTAWAK N/B","COMMO- ELLIPTICAL","MEGA MALL N/B","WELCOME ROTUNDA ARANETA QUEZON AVENUE","BASE ON CALL","EDSA - CUBAO","EDSA - ORTIGAS"];
+const mobiles=["MOBILE 01","MOBILE 02","MOBILE 03","MOBILE 05","MOBILE 06","MOBILE 07","SBY MOBILE BASE"];
+const aors=["BALINTAWAK S/B","C'WEALTH - ELLIPTICAL","MEGA MALL N/B","WELCOME ROTUNDA ARANETA QUEZON AVENUE","BASE ON CALL","TASKING(AOR) - TYPE MO DITO"];
 let data={};
 all.forEach(n=>data[n]="PRESENT");
 let currentName=null;
 function renderChips(){
-  const div=document.getElementById('chips');
-  div.innerHTML='';
-  let cnt={PRESENT:0,"DAY OFF":0,ABSENT:0,ONLEAVE:0,SEMINAR:0,OFFSET:0,HOLIDAY:0};
-  for(let name of all){ cnt[data[name]]++; }
-  all.forEach(name=>{
-    const chip=document.createElement('span');
-    const st=data[name];
-    let cls='chip '+ (st==='PRESENT'?'present':st==='DAY OFF'?'dayoff':st==='ABSENT'?'absent':st==='ONLEAVE'?'onleave':st==='SEMINAR'?'seminar':st==='OFFSET'?'offset':'holiday');
-    chip.className=cls;
-    chip.innerText=name;
-    chip.onclick=()=>openPop(name);
-    div.appendChild(chip);
-  });
-  document.getElementById('cD').innerText=cnt['DAY OFF'];
-  document.getElementById('cA').innerText=cnt['ABSENT'];
-  document.getElementById('cL').innerText=cnt['ONLEAVE'];
-  document.getElementById('cS').innerText=cnt['SEMINAR'];
-  document.getElementById('cO').innerText=cnt['OFFSET'];
-  document.getElementById('cH').innerText=cnt['HOLIDAY'];
-  document.getElementById('bar').innerText=`PRESENT: ${cnt['PRESENT']} / 13 | TOTAL 13 ✅ DAY OFF:${cnt['DAY OFF']} ABSENT:${cnt['ABSENT']} ONLEAVE:${cnt['ONLEAVE']}`;
+const div=document.getElementById('chips'); div.innerHTML='';
+let cnt={PRESENT:0,"DAY OFF":0,ABSENT:0,ONLEAVE:0,SEMINAR:0,OFFSET:0,HOLIDAY:0};
+for(let name of all){ cnt[data[name]]++; }
+all.forEach(name=>{
+const chip=document.createElement('span');
+const st=data[name];
+let cls='chip '+ (st==='PRESENT'?'present':st==='DAY OFF'?'dayoff':st==='ABSENT'?'absent':st==='ONLEAVE'?'onleave':st==='SEMINAR'?'seminar':st==='OFFSET'?'offset':'holiday');
+chip.className=cls; chip.innerText=name; chip.onclick=()=>openPop(name); div.appendChild(chip);
+});
+document.getElementById('cD').innerText=cnt['DAY OFF'];
+document.getElementById('cA').innerText=cnt['ABSENT'];
+document.getElementById('cL').innerText=cnt['ONLEAVE'];
+document.getElementById('cS').innerText=cnt['SEMINAR'];
+document.getElementById('cO').innerText=cnt['OFFSET'];
+document.getElementById('cH').innerText=cnt['HOLIDAY'];
+document.getElementById('bar').innerText=`PRESENT: ${cnt['PRESENT']} / 12 | TOTAL 12 ✅ `;
 }
-function openPop(name){
-  currentName=name;
-  document.getElementById('popName').innerText=full(name)+" ("+data[name]+")";
-  document.getElementById('popup').classList.add('show');
-}
-function closePop(){
-  document.getElementById('popup').classList.remove('show');
-  currentName=null;
-}
-function setStat(stat){
-  if(currentName){ data[currentName]=stat; renderChips(); refreshDispatch(); closePop(); }
-}
+function openPop(name){ currentName=name; document.getElementById('popName').innerText=full(name)+" ("+data[name]+")"; document.getElementById('popup').classList.add('show'); }
+function closePop(){ document.getElementById('popup').classList.remove('show'); currentName=null; }
+function setStat(stat){ if(currentName){ data[currentName]=stat; renderChips(); refreshDispatch(); closePop(); } }
 function getPresent(){ return all.filter(k=>data[k]==='PRESENT'); }
 function getAllSelects(){ return [...document.querySelectorAll('.mbox .person'), ...document.querySelectorAll('.final')]; }
 function enforce(){
-  const selects=getAllSelects();
-  let seen=new Set();
-  selects.forEach(s=>{
-    if(s.value){
-      if(seen.has(s.value)){ s.value=''; } else { seen.add(s.value); }
-    }
-  });
-  refreshDispatch();
+const selects=getAllSelects(); let seen=new Set();
+selects.forEach(s=>{ if(s.value){ if(seen.has(s.value)){ s.value=''; } else { seen.add(s.value); } } });
+refreshDispatch();
 }
 function refreshDispatch(){
-  const present=getPresent();
-  const selects=getAllSelects();
-  let used=[];
-  selects.forEach(s=>{ if(s.value) used.push(s.value); });
-  selects.forEach(sel=>{
-    const keep=sel.value;
-    sel.innerHTML='<option value="">-- PILI TAO --</option>';
-    present.forEach(p=>{
-      if(!used.includes(p) || p===keep){
-        const o=document.createElement('option');
-        o.value=p; o.text=p;
-        if(p===keep) o.selected=true;
-        sel.appendChild(o);
-      }
-    });
-  });
+const present=getPresent(); const selects=getAllSelects(); let used=[];
+selects.forEach(s=>{ if(s.value) used.push(s.value); });
+selects.forEach(sel=>{
+const keep=sel.value; sel.innerHTML='<option value="">-- PILI TAO --</option>';
+present.forEach(p=>{ if(!used.includes(p) || p===keep){ const o=document.createElement('option'); o.value=p; o.text=p; if(p===keep) o.selected=true; sel.appendChild(o); } });
+});
+}
+function toggleCustomAOR(sel){
+const mbox=sel.closest('.mbox'); const custom=mbox.querySelector('.customAOR');
+if(sel.value==="TASKING(AOR) - TYPE MO DITO"){ custom.style.display='block'; custom.focus(); } else { custom.style.display='none'; }
 }
 function addMobile(m='',a=''){
-  const div=document.createElement('div');
-  div.className='mbox';
-  div.innerHTML=`<button class="del" onclick="this.parentElement.remove();enforce()">x</button>
-  <select class="mobile"><option value="">-- PILI MOBILE --</option>${mobiles.map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select>
-  <select class="aor"><option value="">-- PILI AOR --</option>${aors.map(x=>`<option ${x===a?'selected':''}>${x}</option>`).join('')}</select>
-  <select class="person p1" onchange="enforce()"></select>
-  <select class="person p2" onchange="enforce()"></select>
-  <div class="extra"></div>
-  <button onclick="addPerson(this)" style="background:#3a3a3c;color:#ffcc02;padding:6px;font-size:11px">+ ADD 3rd PERSON kung kailangan</button>`;
-  document.getElementById('container').appendChild(div);
-  refreshDispatch();
+const div=document.createElement('div'); div.className='mbox';
+div.innerHTML=`<button class="del" onclick="this.parentElement.remove();enforce()">x</button> <select class="mobile"><option value="">-- PILI MOBILE --</option>${mobiles.map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select> <select class="aor" onchange="toggleCustomAOR(this)"><option value="">-- PILI AOR --</option>${aors.map(x=>`<option ${x===a?'selected':''}>${x}</option>`).join('')}</select> <input class="customAOR" placeholder="Type mo AOR dito, Pre. Hal. EDSA - SANTOLAN" style="display:none;margin-top:4px;"> <select class="person p1" onchange="enforce()"></select> <select class="person p2" onchange="enforce()"></select> <div class="extra"></div> <button onclick="addPerson(this)" style="background:#3a3a3c;color:#ffcc02;padding:6px;font-size:11px">+ ADD 3rd PERSON kung kailangan</button>`;
+document.getElementById('container').appendChild(div); refreshDispatch();
 }
 function addPerson(btn){
-  const mbox=btn.parentElement;
-  const extra=mbox.querySelector('.extra');
-  if(extra.children.length>=1) return;
-  const sel=document.createElement('select');
-  sel.className='person p3';
-  sel.onchange=()=>enforce();
-  sel.style.cssText='width:100%;padding:9px;margin:4px 0;border-radius:8px;background:#111;color:#fff;border:1px solid #555';
-  extra.appendChild(sel);
-  btn.style.display='none';
-  refreshDispatch();
+const mbox=btn.parentElement; const extra=mbox.querySelector('.extra');
+if(extra.children.length>=1) return;
+const sel=document.createElement('select'); sel.className='person p3'; sel.onchange=()=>enforce(); sel.style.cssText='width:100%;padding:9px;margin:4px 0;border-radius:8px;background:#111;color:#fff;border:1px solid #555'; extra.appendChild(sel); btn.style.display='none'; refreshDispatch();
 }
 function gen(){
-  let cnt={PRESENT:0,"DAY OFF":0,ABSENT:0,ONLEAVE:0,SEMINAR:0,OFFSET:0,HOLIDAY:0};
-  let names={"DAY OFF":[],"ABSENT":[],"ONLEAVE":[],"SEMINAR":[],"OFFSET":[],"HOLIDAY":[]};
-  for(let k of all){
-    cnt[data[k]]++;
-    if(names[data[k]]) names[data[k]].push(full(k).trim());
-  }
-  let r=`DAILY ATTENDANCE/ MOBILE DISPATCH\nDATE: ${document.getElementById('date').value}\nSHIFT:3RD SHIFT 9:00PM-5:00AM\nATTENDANCE\nPRESENT ${cnt['PRESENT']}\n`;
-  let order=["DAY OFF","ABSENT","ONLEAVE","SEMINAR","OFFSET","HOLIDAY"];
-  let labels={"DAY OFF":"DAY OFF.","ABSENT":"ABSENT.","ONLEAVE":"ONLEAVE.","SEMINAR":"SEMINAR.","OFFSET":"OFFSET.","HOLIDAY":"HOLIDAY."};
-  order.forEach(key=>{
-    r+=`${labels[key]} ${cnt[key]}\n`;
-    names[key].forEach(n=>{ r+=`* ${n}\n`; });
-  });
-  r+=`TOTAL..............13\nDISPATCH\n`;
-  document.querySelectorAll('.mbox').forEach(m=>{
-    const mob=m.querySelector('.mobile').value;
-    const aor=m.querySelector('.aor').value;
-    if(mob && aor){
-      let persons=[];
-      m.querySelectorAll('.person').forEach(s=>{ if(s.value) persons.push(s.value); });
-      if(persons.length>0){
-        r+=`${mob} ${aor}\n`;
-        persons.forEach(p=>{ r+=`* ${full(p).trim()}\n`; });
-      }
-    }
-  });
-  const ro=document.getElementById('radio').value;
-  if(ro) r+=`RADIO OPERATOR\n* ${full(ro).trim()}\n`;
-  const s1=document.getElementById('supa').value;
-  const s2=document.getElementById('supb').value;
-  if(s1||s2){
-    r+=`SUPERVISOR\n`;
-    if(s1) r+=`${full(s1).trim()}\n`;
-    if(s2) r+=`${full(s2).trim()}\n`;
-  }
-  r = r.trim();
-  document.getElementById('out').style.display='block';
-  document.getElementById('out').value=r;
-  document.getElementById('copyBtn').style.display='block';
-  document.getElementById('copyBtn').innerText='📋 Copy Report';
+let cnt={PRESENT:0,"DAY OFF":0,ABSENT:0,ONLEAVE:0,SEMINAR:0,OFFSET:0,HOLIDAY:0};
+let names={"DAY OFF":[],"ABSENT":[],"ONLEAVE":[],"SEMINAR":[],"OFFSET":[],"HOLIDAY":[]};
+for(let k of all){ cnt[data[k]]++; if(names[data[k]]) names[data[k]].push(full(k).trim()); }
+let r=`TRAFFIC MOBILE GROUP\nDAILY ATTENDANCE AND\nMOBILE DISPATCH ${document.getElementById('date').value} 3RD SHIFT 9:00PM-5:00AM\n\nATTENDANCE\nPRESENT : ${String(cnt['PRESENT']).padStart(2)}\n`;
+let order=["DAY OFF","ABSENT","ONLEAVE","SEMINAR","OFFSET","HOLIDAY"];
+let labels={ "DAY OFF": "DAY OFF :","ABSENT" : "ABSENT :","ONLEAVE" : "ONLEAVE :","SEMINAR" : "SEMINAR :","OFFSET" : "OFFSET :","HOLIDAY" : "HOLIDAY :"};
+order.forEach(key=>{ r+=`${labels[key]} ${String(cnt[key]).padStart(2)}\n`; names[key].forEach(n=>{ r+=`* ${n}\n`; }); });
+r+=`TOTAL.......12\nDISPATCH\n`;
+document.querySelectorAll('.mbox').forEach(m=>{
+const mob=m.querySelector('.mobile').value; let aor=m.querySelector('.aor').value;
+if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim() || "TYPE MO AOR"; aor=aor.toUpperCase(); }
+if(mob && aor){ let persons=[]; m.querySelectorAll('.person').forEach(s=>{ if(s.value) persons.push(s.value); }); if(persons.length>0){ r+=`${mob}\n${aor}\n`; persons.forEach(p=>{ r+=`* ${full(p).trim()}\n`; }); } }
+});
+const ro=document.getElementById('radio').value; if(ro) r+=`RADIO OPERATOR\n* ${full(ro).trim()}\n`;
+const s1=document.getElementById('supa').value; const s2=document.getElementById('supb').value;
+if(s1||s2){ r+=`SUPERVISOR\n`; if(s1) r+=`${full(s1).trim()}\n`; if(s2) r+=`${full(s2).trim()}\n`; }
+r = r.trim(); document.getElementById('out').style.display='block'; document.getElementById('out').value=r; document.getElementById('copyBtn').style.display='block'; document.getElementById('copyBtn').innerText='📋 Copy Report';
 }
 function copyR(){
-  const out=document.getElementById('out');
-  if(!out.value){ alert('Pindutin mo muna Generate Report'); return; }
-  out.style.display='block';
-  out.focus();
-  out.select();
-  try{ document.execCommand('copy'); document.getElementById('copyBtn').innerText='✅ Copied! Paste mo na!'; } catch(e){ alert('Diinan mo matagal yung itim na box, Select All > Copy'); }
-  if(navigator.clipboard && window.isSecureContext){
-    navigator.clipboard.writeText(out.value).then(()=>{ document.getElementById('copyBtn').innerText='✅ Copied! Paste mo na!'; });
-  }
+const out=document.getElementById('out');
+if(!out.value){ alert('Pindutin mo muna Generate Report'); return; }
+let forMessenger = "```\n" + out.value + "\n```"; out.value = forMessenger; out.style.display='block'; out.focus(); out.select();
+try{ document.execCommand('copy'); document.getElementById('copyBtn').innerText='✅ Copied! Paste mo na!'; } catch(e){ alert('Diinan mo matagal yung itim na box, Select All > Copy'); }
+if(navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(forMessenger).then(()=>{ document.getElementById('copyBtn').innerText='✅ Copied! Paste mo na!'; }); }
+}
+// --- SAVE TO GOOGLE SHEETS ---
+async function saveToSheets(){
+const status=document.getElementById('saveStatus');
+status.innerText="⏳ Nagse-save... wag mo muna isara";
+document.getElementById('saveBtn').innerText="⏳ SAVING...";
+let personToDispatch={};
+document.querySelectorAll('.mbox').forEach(m=>{
+const mob=m.querySelector('.mobile').value || "";
+let aor=m.querySelector('.aor').value || "";
+if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim().toUpperCase() || "TYPE MO AOR"; }
+m.querySelectorAll('.person').forEach(s=>{ if(s.value) personToDispatch[s.value]={mobile:mob,aor:aor}; });
+});
+let radioVal=document.getElementById('radio').value || "";
+let sup1=document.getElementById('supa').value || "";
+let sup2=document.getElementById('supb').value || "";
+let supText=[sup1?full(sup1):"", sup2?full(sup2):""].filter(Boolean).join(" / ");
+let rows=all.map(name=>{
+let d=personToDispatch[name]||{mobile:"",aor:""};
+let role="";
+if(name===radioVal) role="RADIO OPERATOR";
+if(name===sup1||name===sup2) role=role?role+" + SUPERVISOR":"SUPERVISOR";
+return {date:document.getElementById('date').value, name:full(name), status:data[name], mobile:d.mobile, aor:d.aor, radio: name===radioVal?"YES":"", supervisor: (name===sup1||name===sup2)?"YES":"", role:role, report:document.getElementById('out').value||""};
+});
+try{
+await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({rows:rows})});
+status.innerText="✅ SAVED! Check mo na sa Google Sheets mo, Sir!";
+document.getElementById('saveBtn').innerText="✅ SAVED - Pindutin ulit kung may binago ka";
+}catch(e){ status.innerText="❌ Hindi nag-save. Check internet mo at ulitin."; document.getElementById('saveBtn').innerText="💾 SAVE TO GOOGLE SHEETS - ULITIN"; }
 }
 const now = new Date(new Date().toLocaleString("en-US", {timeZone:"Asia/Manila"}));
-const months = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+const months = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVOVEMBER","DECEMBER"];
 document.getElementById('date').value = months[now.getMonth()] + ". " + now.getDate() + ", " + now.getFullYear();
-renderChips();
-addMobile("MOBILE 01","BALINTAWAK S/B");
-addMobile("MOBILE 05","MEGA MALL N/B");
-refreshDispatch();
+renderChips(); addMobile("MOBILE 01","BALINTAWAK S/B"); refreshDispatch();
 </script>
 </body>
 </html>

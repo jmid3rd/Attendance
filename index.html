@@ -100,14 +100,25 @@ let currentName=null;
 window.onload = function() {
 let totalSeconds = 280 * 60 * 60;
 const preTrialEl = document.getElementById('preTrial');
+let trialEnd = localStorage.getItem('tmg_trial_end');
+if(!trialEnd){
+  trialEnd = Date.now() + (280 * 60 * 60 * 1000);
+  localStorage.setItem('tmg_trial_end', trialEnd);
+} else {
+  trialEnd = parseInt(trialEnd);
+}
 function updatePreTrial(){
-if(!preTrialEl) return;
-const hours = Math.floor(totalSeconds / 3600);
-const minutes = Math.floor((totalSeconds % 3600) / 60);
-const seconds = totalSeconds % 60;
-preTrialEl.textContent = `⏳ PRE‑TRIAL COUNTDOWN: ${hours}h ${minutes}m ${seconds}s`;
-if(totalSeconds <= 0){ clearInterval(timer); preTrialEl.textContent = "⏰ PRE‑TRIAL TIME IS UP!"; alert("⏰ PRE‑TRIAL TAPOS NA!"); }
-totalSeconds--;
+  if(!preTrialEl) return;
+  let diff = Math.floor((trialEnd - Date.now()) / 1000);
+  if(diff <= 0){
+    clearInterval(timer);
+    preTrialEl.textContent = "⏰ PRE‑TRIAL TIME IS UP!";
+    return;
+  }
+  const hours = Math.floor(diff / 3600);
+  const minutes = Math.floor((diff % 3600) / 60);
+  const seconds = diff % 60;
+  preTrialEl.textContent = `⏳ PRE‑TRIAL COUNTDOWN: ${hours}h ${minutes}m ${seconds}s`;
 }
 const timer = setInterval(updatePreTrial, 1000);
 updatePreTrial();
@@ -117,6 +128,7 @@ const dateInput = document.getElementById('date');
 if(dateInput) dateInput.value = dateStr;
 renderChips();
 initSelects();
+addMobile();
 };
 function renderChips(){
 const div=document.getElementById('chips');
@@ -179,6 +191,24 @@ sel.appendChild(o);
 });
 });
 }
+function refreshMobileAOR(){
+let usedMobile=[];
+let usedAOR=[];
+document.querySelectorAll('.mbox').forEach(m=>{
+let mob=m.querySelector('.mobile').value;
+let aor=m.querySelector('.aor').value;
+if(mob) usedMobile.push(mob);
+if(aor) usedAOR.push(aor);
+});
+document.querySelectorAll('.mbox').forEach(m=>{
+let mobSel=m.querySelector('.mobile');
+let aorSel=m.querySelector('.aor');
+let keepMob=mobSel.value;
+let keepAor=aorSel.value;
+mobSel.innerHTML='<option value="">-- PILI MOBILE --</option>' + mobiles.filter(x=>!usedMobile.includes(x) || x===keepMob).map(x=>`<option ${x===keepMob?'selected':''}>${x}</option>`).join('');
+aorSel.innerHTML='<option value="">-- PILI AOR --</option>' + aors.filter(x=>!usedAOR.includes(x) || x===keepAor).map(x=>`<option ${x===keepAor?'selected':''}>${x}</option>`).join('');
+});
+}
 function toggleCustomAOR(sel){
 const mbox=sel.closest('.mbox');
 const custom=mbox.querySelector('.customAOR');
@@ -187,9 +217,10 @@ if(sel.value==="TASKING(AOR) - TYPE MO DITO"){ custom.style.display='block'; cus
 function addMobile(m='',a=''){
 const div=document.createElement('div');
 div.className='mbox';
-div.innerHTML=`<button class="del" onclick="this.parentElement.remove();enforce()">x</button> <select class="mobile"><option value="">-- PILI MOBILE --</option>${mobiles.map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select> <select class="aor" onchange="toggleCustomAOR(this)"><option value="">-- PILI AOR --</option>${aors.map(x=>`<option ${x===a?'selected':''}>${x}</option>`).join('')}</select> <input class="customAOR" placeholder="Type mo AOR dito, Pre. Hal. EDSA - SANTOLAN" style="display:none;margin-top:4px;"> <select class="person p1" onchange="enforce()"></select> <select class="person p2" onchange="enforce()"></select> <div class="extra"></div> <button onclick="addPerson(this)" style="background:#3a3a3c;color:#ffcc02;padding:6px;font-size:11px">+ ADD 3rd PERSON kung kailangan</button>`;
+div.innerHTML=`<button class="del" onclick="this.parentElement.remove();enforce();refreshMobileAOR()">x</button> <select class="mobile" onchange="refreshMobileAOR()"><option value="">-- PILI MOBILE --</option>${mobiles.map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select> <select class="aor" onchange="toggleCustomAOR(this);refreshMobileAOR()"><option value="">-- PILI AOR --</option>${aors.map(x=>`<option ${x===a?'selected':''}>${x}</option>`).join('')}</select> <input class="customAOR" placeholder="Type mo AOR dito, Pre. Hal. EDSA - SANTOLAN" style="display:none;margin-top:4px;"> <select class="person p1" onchange="enforce()"></select> <select class="person p2" onchange="enforce()"></select> <div class="extra"></div> <button onclick="addPerson(this)" style="background:#3a3a3c;color:#ffcc02;padding:6px;font-size:11px">+ ADD 3rd PERSON kung kailangan</button>`;
 document.getElementById('container').appendChild(div);
 refreshDispatch();
+refreshMobileAOR();
 }
 function addPerson(btn){
 const mbox=btn.parentElement;
@@ -229,7 +260,7 @@ persons.forEach(p=>{ r+=` * ${full(p).trim()}\n`; });
 }
 });
 const ro=document.getElementById('radio').value;
-if(ro) r+=`\nRADIO OPERATOR\n * ${full(ro).trim()}\n\n`;
+if(ro) r+=`\nRADIO OPERATOR\n * ${full(ro).trim()}\n`;
 const s1=document.getElementById('supa').value;
 const s2=document.getElementById('supb').value;
 if(s1||s2){

@@ -7,7 +7,7 @@
 body{background:#1c1c1e;color:#fff;font-family:Arial;padding:10px;margin:0}
 h2{text-align:center;color:#0a84ff;font-size:16px}
 .box{background:#2c2c2e;border-radius:12px;padding:10px;margin:8px 0}
-.chip{display:inline-block;padding:8px 12px;margin:4px;border-radius:20px;background:#3a3a3c;border:1px solid #555;font-size:13px;cursor:pointer}
+.chip{display:inline-block;width:90px;text-align:center;padding:10px 2px;margin:4px;border-radius:20px;background:#3a3a3c;border:1px solid #555;font-size:12px;cursor:pointer;box-sizing:border-box}
 .chip.present{background:#0a84ff;color:#fff;font-weight:bold}
 .chip.dayoff{background:#ff9f0a;color:#000;font-weight:bold}
 .chip.absent{background:#ff3b30;color:#fff}
@@ -42,14 +42,17 @@ input{width:100%;padding:10px;border-radius:8px;background:#222;color:#fff;borde
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
 .c{background:#1c1c1e;padding:7px;border-radius:6px;text-align:center;font-size:12px;border:1px solid #444}
 .label{font-size:11px;color:#ffcc02;margin:6px 0 2px 2px}
+#preTrial{text-align:center;color:#ffcc02;font-weight:bold;font-size:14px;padding:8px;background:#2c2c2e;border-radius:10px;margin:8px 0;}
+.chips-container{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin:8px 0}
 </style>
 </head>
 <body>
+<div id="preTrial"></div>
 <h2>📋 TMG - 12 PERSONNEL </h2>
 <input id="date" value="">
 <div class="box">
 <b>1. PRESENT - click name</b>
-<div id="chips" style="margin-top:8px"></div>
+<div id="chips" class="chips-container" style="margin-top:8px"></div>
 <div class="total ok" id="bar">Loading...</div>
 <div class="grid"><div class="c">DAY OFF: <b id="cD">0</b></div><div class="c">ABSENT: <b id="cA">0</b></div><div class="c">ONLEAVE: <b id="cL">0</b></div><div class="c">SEMINAR: <b id="cS">0</b></div><div class="c">OFFSET: <b id="cO">0</b></div><div class="c">HOLIDAY: <b id="cH">0</b></div></div>
 </div>
@@ -92,18 +95,43 @@ const fullNames={"BAYAUA":"TA3 BAYAUA, J.R.C.","DOMAGTOY":"TA3 DOMAGTOY, R.E.","
 function full(n){ return fullNames[n] || n; }
 const mobiles=["MOBILE 01","MOBILE 02","MOBILE 03","MOBILE 05","MOBILE 06","MOBILE 07","SBY MOBILE BASE"];
 const aors=["BALINTAWAK S/B","C'WEALTH - ELLIPTICAL","MEGA MALL N/B","WELCOME ROTUNDA ARANETA QUEZON AVENUE","BASE ON CALL","TASKING(AOR) - TYPE MO DITO"];
-let data={};
-all.forEach(n=>data[n]="PRESENT");
+let data={}; all.forEach(n=>data[n]="PRESENT");
 let currentName=null;
+window.onload = function() {
+let totalSeconds = 280 * 60 * 60;
+const preTrialEl = document.getElementById('preTrial');
+function updatePreTrial(){
+if(!preTrialEl) return;
+const hours = Math.floor(totalSeconds / 3600);
+const minutes = Math.floor((totalSeconds % 3600) / 60);
+const seconds = totalSeconds % 60;
+preTrialEl.textContent = `⏳ PRE‑TRIAL COUNTDOWN: ${hours}h ${minutes}m ${seconds}s`;
+if(totalSeconds <= 0){ clearInterval(timer); preTrialEl.textContent = "⏰ PRE‑TRIAL TIME IS UP!"; alert("⏰ PRE‑TRIAL TAPOS NA!"); }
+totalSeconds--;
+}
+const timer = setInterval(updatePreTrial, 1000);
+updatePreTrial();
+const today = new Date();
+const dateStr = today.toLocaleDateString('en-PH', { year:'numeric', month:'long', day:'numeric' }).toUpperCase();
+const dateInput = document.getElementById('date');
+if(dateInput) dateInput.value = dateStr;
+renderChips();
+initSelects();
+};
 function renderChips(){
-const div=document.getElementById('chips'); div.innerHTML='';
+const div=document.getElementById('chips');
+if(!div) return;
+div.innerHTML='';
 let cnt={PRESENT:0,"DAY OFF":0,ABSENT:0,ONLEAVE:0,SEMINAR:0,OFFSET:0,HOLIDAY:0};
 for(let name of all){ cnt[data[name]]++; }
 all.forEach(name=>{
 const chip=document.createElement('span');
 const st=data[name];
 let cls='chip '+ (st==='PRESENT'?'present':st==='DAY OFF'?'dayoff':st==='ABSENT'?'absent':st==='ONLEAVE'?'onleave':st==='SEMINAR'?'seminar':st==='OFFSET'?'offset':'holiday');
-chip.className=cls; chip.innerText=name; chip.onclick=()=>openPop(name); div.appendChild(chip);
+chip.className=cls;
+chip.innerText=name;
+chip.onclick=()=>openPop(name);
+div.appendChild(chip);
 });
 document.getElementById('cD').innerText=cnt['DAY OFF'];
 document.getElementById('cA').innerText=cnt['ABSENT'];
@@ -113,65 +141,119 @@ document.getElementById('cO').innerText=cnt['OFFSET'];
 document.getElementById('cH').innerText=cnt['HOLIDAY'];
 document.getElementById('bar').innerText=`PRESENT: ${cnt['PRESENT']} / 12 | TOTAL 12 ✅ `;
 }
+function initSelects(){
+const radio = document.getElementById('radio');
+const supa = document.getElementById('supa');
+const supb = document.getElementById('supb');
+if(radio) { radio.innerHTML = '<option value="">-- PILI RADIO OPERATOR --</option>' + all.map(n=>`<option value="${n}">${full(n)}</option>`).join(''); }
+if(supa) { supa.innerHTML = '<option value="">-- PILI SUPERVISOR --</option>' + all.map(n=>`<option value="${n}">${full(n)}</option>`).join(''); }
+if(supb) { supb.innerHTML = '<option value="">-- OPSYONAL --</option>' + all.map(n=>`<option value="${n}">${full(n)}</option>`).join(''); }
+refreshDispatch();
+}
 function openPop(name){ currentName=name; document.getElementById('popName').innerText=full(name)+" ("+data[name]+")"; document.getElementById('popup').classList.add('show'); }
 function closePop(){ document.getElementById('popup').classList.remove('show'); currentName=null; }
 function setStat(stat){ if(currentName){ data[currentName]=stat; renderChips(); refreshDispatch(); closePop(); } }
 function getPresent(){ return all.filter(k=>data[k]==='PRESENT'); }
 function getAllSelects(){ return [...document.querySelectorAll('.mbox .person'), ...document.querySelectorAll('.final')]; }
 function enforce(){
-const selects=getAllSelects(); let seen=new Set();
+const selects=getAllSelects();
+let seen=new Set();
 selects.forEach(s=>{ if(s.value){ if(seen.has(s.value)){ s.value=''; } else { seen.add(s.value); } } });
 refreshDispatch();
 }
 function refreshDispatch(){
-const present=getPresent(); const selects=getAllSelects(); let used=[];
+const present=getPresent();
+const selects=getAllSelects();
+let used=[];
 selects.forEach(s=>{ if(s.value) used.push(s.value); });
 selects.forEach(sel=>{
-const keep=sel.value; sel.innerHTML='<option value="">-- PILI TAO --</option>';
-present.forEach(p=>{ if(!used.includes(p) || p===keep){ const o=document.createElement('option'); o.value=p; o.text=p; if(p===keep) o.selected=true; sel.appendChild(o); } });
+const keep=sel.value;
+sel.innerHTML='<option value="">-- PILI TAO --</option>';
+present.forEach(p=>{
+if(!used.includes(p) || p===keep){
+const o=document.createElement('option');
+o.value=p; o.text=p;
+if(p===keep) o.selected=true;
+sel.appendChild(o);
+}
+});
 });
 }
 function toggleCustomAOR(sel){
-const mbox=sel.closest('.mbox'); const custom=mbox.querySelector('.customAOR');
+const mbox=sel.closest('.mbox');
+const custom=mbox.querySelector('.customAOR');
 if(sel.value==="TASKING(AOR) - TYPE MO DITO"){ custom.style.display='block'; custom.focus(); } else { custom.style.display='none'; }
 }
 function addMobile(m='',a=''){
-const div=document.createElement('div'); div.className='mbox';
+const div=document.createElement('div');
+div.className='mbox';
 div.innerHTML=`<button class="del" onclick="this.parentElement.remove();enforce()">x</button> <select class="mobile"><option value="">-- PILI MOBILE --</option>${mobiles.map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select> <select class="aor" onchange="toggleCustomAOR(this)"><option value="">-- PILI AOR --</option>${aors.map(x=>`<option ${x===a?'selected':''}>${x}</option>`).join('')}</select> <input class="customAOR" placeholder="Type mo AOR dito, Pre. Hal. EDSA - SANTOLAN" style="display:none;margin-top:4px;"> <select class="person p1" onchange="enforce()"></select> <select class="person p2" onchange="enforce()"></select> <div class="extra"></div> <button onclick="addPerson(this)" style="background:#3a3a3c;color:#ffcc02;padding:6px;font-size:11px">+ ADD 3rd PERSON kung kailangan</button>`;
-document.getElementById('container').appendChild(div); refreshDispatch();
+document.getElementById('container').appendChild(div);
+refreshDispatch();
 }
 function addPerson(btn){
-const mbox=btn.parentElement; const extra=mbox.querySelector('.extra');
+const mbox=btn.parentElement;
+const extra=mbox.querySelector('.extra');
 if(extra.children.length>=1) return;
-const sel=document.createElement('select'); sel.className='person p3'; sel.onchange=()=>enforce(); sel.style.cssText='width:100%;padding:9px;margin:4px 0;border-radius:8px;background:#111;color:#fff;border:1px solid #555'; extra.appendChild(sel); btn.style.display='none'; refreshDispatch();
+const sel=document.createElement('select');
+sel.className='person p3';
+sel.onchange=()=>enforce();
+sel.style.cssText='width:100%;padding:9px;margin:4px 0;border-radius:8px;background:#111;color:#fff;border:1px solid #555';
+extra.appendChild(sel);
+btn.style.display='none';
+refreshDispatch();
 }
 function gen(){
 let cnt={PRESENT:0,"DAY OFF":0,ABSENT:0,ONLEAVE:0,SEMINAR:0,OFFSET:0,HOLIDAY:0};
 let names={"DAY OFF":[],"ABSENT":[],"ONLEAVE":[],"SEMINAR":[],"OFFSET":[],"HOLIDAY":[]};
 for(let k of all){ cnt[data[k]]++; if(names[data[k]]) names[data[k]].push(full(k).trim()); }
-let r=`TRAFFIC MOBILE GROUP\nDAILY ATTENDANCE AND\nMOBILE DISPATCH ${document.getElementById('date').value} 3RD SHIFT 9:00PM-5:00AM\n\nATTENDANCE\nPRESENT : ${String(cnt['PRESENT']).padStart(2)}\n`;
+let r=`TRAFFIC MOBILE GROUP\nDAILY ATTENDANCE AND\nMOBILE DISPATCH ${document.getElementById('date').value}\n3RD SHIFT 9:00PM-5:00AM\n\nATTENDANCE:\nPRESENT : ${String(cnt['PRESENT']).padStart(2)}\n`;
 let order=["DAY OFF","ABSENT","ONLEAVE","SEMINAR","OFFSET","HOLIDAY"];
 let labels={ "DAY OFF": "DAY OFF :","ABSENT" : "ABSENT :","ONLEAVE" : "ONLEAVE :","SEMINAR" : "SEMINAR :","OFFSET" : "OFFSET :","HOLIDAY" : "HOLIDAY :"};
-order.forEach(key=>{ r+=`${labels[key]} ${String(cnt[key]).padStart(2)}\n`; names[key].forEach(n=>{ r+=`* ${n}\n`; }); });
-r+=`TOTAL.......12\nDISPATCH\n`;
-document.querySelectorAll('.mbox').forEach(m=>{
-const mob=m.querySelector('.mobile').value; let aor=m.querySelector('.aor').value;
-if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim() || "TYPE MO AOR"; aor=aor.toUpperCase(); }
-if(mob && aor){ let persons=[]; m.querySelectorAll('.person').forEach(s=>{ if(s.value) persons.push(s.value); }); if(persons.length>0){ r+=`${mob}\n${aor}\n`; persons.forEach(p=>{ r+=`* ${full(p).trim()}\n`; }); } }
+order.forEach(key=>{
+r+=`${labels[key]} ${String(cnt[key]).padStart(2)}\n`;
+names[key].forEach(n=>{ r+=` * ${n}\n`; });
 });
-const ro=document.getElementById('radio').value; if(ro) r+=`RADIO OPERATOR\n* ${full(ro).trim()}\n`;
-const s1=document.getElementById('supa').value; const s2=document.getElementById('supb').value;
-if(s1||s2){ r+=`SUPERVISOR\n`; if(s1) r+=`${full(s1).trim()}\n`; if(s2) r+=`${full(s2).trim()}\n`; }
-r = r.trim(); document.getElementById('out').style.display='block'; document.getElementById('out').value=r; document.getElementById('copyBtn').style.display='block'; document.getElementById('copyBtn').innerText='📋 Copy Report';
+r+=`TOTAL.......12\n\nDISPATCH:`;
+document.querySelectorAll('.mbox').forEach(m=>{
+const mob=m.querySelector('.mobile').value;
+let aor=m.querySelector('.aor').value;
+if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim() || "TYPE MO AOR"; aor=aor.toUpperCase(); }
+if(mob && aor){
+let persons=[];
+m.querySelectorAll('.person').forEach(s=>{ if(s.value) persons.push(s.value); });
+if(persons.length>0){
+r+=`\n${mob}\n${aor}\n`;
+persons.forEach(p=>{ r+=` * ${full(p).trim()}\n`; });
+}
+}
+});
+const ro=document.getElementById('radio').value;
+if(ro) r+=`\nRADIO OPERATOR\n * ${full(ro).trim()}\n\n`;
+const s1=document.getElementById('supa').value;
+const s2=document.getElementById('supb').value;
+if(s1||s2){
+r+=`\nSUPERVISOR\n`;
+if(s1) r+=` * ${full(s1).trim()}\n`;
+if(s2) r+=` * ${full(s2).trim()}\n`;
+}
+r = r.trim();
+document.getElementById('out').style.display='block';
+document.getElementById('out').value=r;
+document.getElementById('copyBtn').style.display='block';
+document.getElementById('copyBtn').innerText='📋 Copy Report';
 }
 function copyR(){
 const out=document.getElementById('out');
 if(!out.value){ alert('Pindutin mo muna Generate Report'); return; }
-let forMessenger = "```\n" + out.value + "\n```"; out.value = forMessenger; out.style.display='block'; out.focus(); out.select();
+let forMessenger = "```\n" + out.value + "\n```";
+out.value = forMessenger;
+out.style.display='block';
+out.focus();
+out.select();
 try{ document.execCommand('copy'); document.getElementById('copyBtn').innerText='✅ Copied! Paste mo na!'; } catch(e){ alert('Diinan mo matagal yung itim na box, Select All > Copy'); }
 if(navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(forMessenger).then(()=>{ document.getElementById('copyBtn').innerText='✅ Copied! Paste mo na!'; }); }
 }
-// --- SAVE TO GOOGLE SHEETS ---
 async function saveToSheets(){
 const status=document.getElementById('saveStatus');
 status.innerText="⏳ Nagse-save... wag mo muna isara";
@@ -180,7 +262,7 @@ let personToDispatch={};
 document.querySelectorAll('.mbox').forEach(m=>{
 const mob=m.querySelector('.mobile').value || "";
 let aor=m.querySelector('.aor').value || "";
-if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim().toUpperCase() || "TYPE MO AOR"; }
+if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim() || "TYPE MO AOR"; aor=aor.toUpperCase(); }
 m.querySelectorAll('.person').forEach(s=>{ if(s.value) personToDispatch[s.value]={mobile:mob,aor:aor}; });
 });
 let radioVal=document.getElementById('radio').value || "";
@@ -192,19 +274,17 @@ let d=personToDispatch[name]||{mobile:"",aor:""};
 let role="";
 if(name===radioVal) role="RADIO OPERATOR";
 if(name===sup1||name===sup2) role=role?role+" + SUPERVISOR":"SUPERVISOR";
-return {date:document.getElementById('date').value, name:full(name), status:data[name], mobile:d.mobile, aor:d.aor, radio: name===radioVal?"YES":"", supervisor: (name===sup1||name===sup2)?"YES":"", role:role, report:document.getElementById('out').value||""};
+return {date:document.getElementById('date').value, name:full(name), status:data[name], mobile:d.mobile, aor:d.aor, radio:name===radioVal?"YES":"NO", supervisor:(name===sup1||name===sup2)?"YES":"NO", role:role};
 });
 try{
-await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({rows:rows})});
-status.innerText="✅ SAVED! Check mo na sa Google Sheets mo, Sir!";
-document.getElementById('saveBtn').innerText="✅ SAVED - Pindutin ulit kung may binago ka";
-}catch(e){ status.innerText="❌ Hindi nag-save. Check internet mo at ulitin."; document.getElementById('saveBtn').innerText="💾 SAVE TO GOOGLE SHEETS - ULITIN"; }
+const res = await fetch(SCRIPT_URL, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify({rows:rows, timestamp:new Date().toISOString()}) });
+status.innerText="✅ SENT! Check mo sa Google Sheets mo.";
+document.getElementById('saveBtn').innerText="💾 SAVE TO GOOGLE SHEETS";
+}catch(e){
+status.innerText="⚠️ Error: " + e.message;
+document.getElementById('saveBtn').innerText="💾 SAVE TO GOOGLE SHEETS";
 }
-const now = new Date(new Date().toLocaleString("en-US", {timeZone:"Asia/Manila"}));
-const months = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
-
-document.getElementById('date').value = months[now.getMonth()] + "" + now.getDate() + ", " + now.getFullYear();
-renderChips(); addMobile("MOBILE 01","BALINTAWAK S/B"); refreshDispatch();
+}
 </script>
 </body>
 </html>

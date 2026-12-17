@@ -27,7 +27,7 @@ button{width:100%;padding:12px;margin-top:8px;border:none;border-radius:8px;font
 .dayoffBtn{background:#ff9f0a;color:#000}
 .saveBtn{background:#ffcc02;color:#000}
 .copy{background:#ffcc02;color:#000;display:none}
-textarea#out{width:100%;background:#000;color:#fff;padding:8px;font-size:12px;line-height:1.25;border:none;box-sizing:border-box;white-space:pre;display:none}
+textarea#out{width:100%;background:#000;color:#00ff41;padding:8px;font-size:12px;line-height:1.25;border:none;box-sizing:border-box;white-space:pre;display:none}
 input{width:100%;padding:10px;border-radius:8px;background:#222;color:#fff;border:1px solid #555;box-sizing:border-box}
 .popup{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:999;justify-content:center;align-items:center}
 .popup.show{display:flex}
@@ -81,14 +81,11 @@ input{width:100%;padding:10px;border-radius:8px;background:#222;color:#fff;borde
 <select id="supa" class="final" onchange="enforce()"></select>
 <select id="supb" class="final" onchange="enforce()" style="margin-top:6px"></select>
 </div>
-<button class="gen" onclick="gen()">Generate Report</button>
-<button class="refresh" onclick="refreshAll()">🔄 REFRESH / BAGONG SHIFT</button>
-<button class="saveBtn" id="saveBtn" onclick="saveToSheets()">💾 SAVE TO GOOGLE SHEETS</button>
-
+<button class="gen" id="saveBtn" onclick="genAndSave()">✅ GENERATE & SAVE</button>
 <div id="saveStatus" style="text-align:center;font-size:12px;color:#ffcc02;margin-top:6px"></div>
 <button class="copy" id="copyBtn" onclick="copyR()">📋 Copy Report</button>
 <textarea id="out" readonly rows="30" onclick="copyR()"></textarea>
-<p style="text-align:center;font-size:12px;color:#ffcc02">Diinan mo matagal yung itim na box > Select All > Copy</p>
+<p style="text-align:center;font-size:12px;color:#ffcc00">Diinan mo matagal yung itim na box > Select All > Copy</p>
 <div class="popup" id="popup" onclick="if(event.target===this) closePop()">
 <div class="popup-box">
 <h3 id="popName" style="text-align:center">NAME</h3>
@@ -121,7 +118,7 @@ fullNames[C([80,65,76,65,68])]=C([84,65,49,32,80,65,76,65,68,44,32,71,46,70,46])
 fullNames[C([78,65,84,65,68,65])]=C([84,65,50,32,78,65,84,65,68,65,44,32,77,46,66,46]);
 function full(n){ return fullNames[n] || n; }
 const mobiles=["MOBILE 01","MOBILE 02","MOBILE 03","MOBILE 05","MOBILE 06","MOBILE 07","SBY MOBILE BASE"];
-const aors=["BALINTAWAK S/B","C'WEALTH - ELLIPTICAL","MEGA MALL N/B","WELCOME ROTUNDA ARANETA QUEZON AVENUE","BASE ON CALL","TASKING(AOR) - TYPE MO DITO"];
+const aors=["BALINTAWAK S/B","C'WEALTH - ELLIPTICAL","MEGA MALL N/B","WELCOME ROTUNDA ARANETA QUEZON AVENUE","ON CALL","TASKING(AOR) - TYPE MO DITO"];
 const DAYOFF_SCHED = {
 "BAYAUA": [1,2], "DUMPIT": [3,4],
 "LAZARO": [3,4],"NATADA": [3,4],
@@ -147,13 +144,12 @@ function applyAutoDayOff(){
   refreshDispatch();
 }
 function refreshAll(){
-  if(!confirm("Pre, i-reset lahat pabalik sa PRESENT? Mawawala yung pinili mo.")) return;
+  if(!confirm("i-reset lahat pabalik sa PRESENT date? Mawawala yung pinili mo.")) return;
   forcePresent=false;
   const today = new Date();
   const dateStr = today.toLocaleDateString('en-PH', { year:'numeric', month:'long', day:'numeric' }).toUpperCase();
   const dateInput = document.getElementById('date');
-  if(dateInput) dateInput.value = dateStr;
-
+ if(dateInput) dateInput.value = dateStr;
   all.forEach(n=>data[n]="PRESENT");
   document.getElementById('container').innerHTML='';
   addMobile();
@@ -240,6 +236,12 @@ function refreshMobileAOR(){
 function toggleCustomAOR(sel){ const mbox=sel.closest('.mbox'); const custom=mbox.querySelector('.customAOR'); if(sel.value==="TASKING(AOR) - TYPE MO DITO"){ custom.style.display='block'; custom.focus(); } else { custom.style.display='none'; } }
 function addMobile(m='',a=''){ const div=document.createElement('div'); div.className='mbox'; div.innerHTML=`<button class="del" onclick="this.parentElement.remove();enforce();refreshMobileAOR()">x</button> <select class="mobile" onchange="refreshMobileAOR()"><option value="">-- PILI MOBILE --</option>${mobiles.map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select> <select class="aor" onchange="toggleCustomAOR(this);refreshMobileAOR()"><option value="">-- PILI AOR --</option>${aors.map(x=>`<option ${x===a?'selected':''}>${x}</option>`).join('')}</select> <input class="customAOR" placeholder="Type mo AOR dito, Pre. Hal. EDSA - SANTOLAN" style="display:none;margin-top:4px;"> <select class="person p1" onchange="enforce()"></select> <select class="person p2" onchange="enforce()"></select> <div class="extra"></div> <button onclick="addPerson(this)" style="background:#3a3a3c;color:#ffcc02;padding:6px;font-size:11px">+ ADD 3rd PERSON kung kailangan</button>`; document.getElementById('container').appendChild(div); refreshDispatch(); refreshMobileAOR(); }
 function addPerson(btn){ const mbox=btn.parentElement; const extra=mbox.querySelector('.extra'); if(extra.children.length>=1) return; const sel=document.createElement('select'); sel.className='person p3'; sel.onchange=()=>enforce(); sel.style.cssText='width:100%;padding:9px;margin:4px 0;border-radius:8px;background:#111;color:#fff;border:1px solid #555'; extra.appendChild(sel); btn.style.display='none'; refreshDispatch(); }
+function genAndSave(){
+  gen();
+  setTimeout(function(){
+    saveToSheets();
+  }, 500);
+}
 function gen(){ let cnt={PRESENT:0,"DAY OFF":0,ABSENT:0,ONLEAVE:0,SEMINAR:0,OFFSET:0,HOLIDAY:0}; let names={"PRESENT":[],"DAY OFF":[],"ABSENT":[],"ONLEAVE":[],"SEMINAR":[],"OFFSET":[],"HOLIDAY":[]}; for(let k of all){ cnt[data[k]]++; names[data[k]].push(full(k).trim()); } let r=`TRAFFIC MOBILE GROUP\nDAILY ATTENDANCE AND\nMOBILE DISPATCH\n ${document.getElementById('date').value}\n3RD SHIFT 9:00PM-5:00AM\n\n`; 
   r+=`Present ${cnt['PRESENT']}\n`;
   r+=`Absent ${cnt['ABSENT']}\n`;
@@ -250,9 +252,9 @@ function gen(){ let cnt={PRESENT:0,"DAY OFF":0,ABSENT:0,ONLEAVE:0,SEMINAR:0,OFFS
  r+=`Holiday ${cnt['HOLIDAY']}\n`;
  r+=`Total 12\n\n`;
 
-let order=["DAY OFF","ABSENT","ONLEAVE","SEMINAR","OFFSET","HOLIDAY"]; let titles={"DAY OFF":"Day off","ABSENT":"Absent","ONLEAVE":"Onleave","SEMINAR":"Seminar","OFFSET":"Offset","HOLIDAY":"Holiday"}; order.forEach(st=>{ if(names[st].length>0){ r+=`${titles[st]}\n`; names[st].forEach(n=>{ r+=`${n}\n`; }); r+=`\n`; } }); r+=`DISPATCH:`; document.querySelectorAll('.mbox').forEach(m=>{ const mob=m.querySelector('.mobile').value; let aor=m.querySelector('.aor').value; if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim() || "TYPE MO AOR"; aor=aor.toUpperCase(); } if(mob && aor){ let persons=[]; m.querySelectorAll('.person').forEach(s=>{ if(s.value) persons.push(s.value); }); if(persons.length>0){ r+=`\n${mob}\n${aor}\n`; persons.forEach(p=>{ r+=` * ${full(p).trim()}\n`; }); } } }); const ro=document.getElementById('radio').value; if(ro) r+=`\nRADIO OPERATOR\n * ${full(ro).trim()}\n`; const s1=document.getElementById('supa').value; const s2=document.getElementById('supb').value; if(s1||s2){ r+=`\nSUPERVISOR\n`; if(s1) r+=` * ${full(s1).trim()}\n`; if(s2) r+=` * ${full(s2).trim()}\n`; } r = r.trim(); document.getElementById('out').style.display='block'; document.getElementById('out').value=r; document.getElementById('copyBtn').style.display='block'; document.getElementById('copyBtn').innerText='📋 Copy Report'; }
+let order=["DAY OFF","ABSENT","ONLEAVE","SEMINAR","OFFSET","HOLIDAY"]; let titles={"DAY OFF":"Day off","ABSENT":"Absent","ONLEAVE":"Onleave","SEMINAR":"Seminar","OFFSET":"Offset","HOLIDAY":"Holiday"}; order.forEach(st=>{ if(names[st].length>0){ r+=`${titles[st]}\n`; names[st].forEach(n=>{ r+=` * ${n}\n`; }); r+=`\n`; } }); r+=`DISPATCH:`; document.querySelectorAll('.mbox').forEach(m=>{ const mob=m.querySelector('.mobile').value; let aor=m.querySelector('.aor').value; if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim() || "TYPE MO AOR"; aor=aor.toUpperCase(); } if(mob && aor){ let persons=[]; m.querySelectorAll('.person').forEach(s=>{ if(s.value) persons.push(s.value); }); if(persons.length>0){ r+=`\n${mob}\n${aor}\n`; persons.forEach(p=>{ r+=` * ${full(p).trim()}\n`; }); } } }); const ro=document.getElementById('radio').value; if(ro) r+=`\nRADIO OPERATOR\n * ${full(ro).trim()}\n`; const s1=document.getElementById('supa').value; const s2=document.getElementById('supb').value; if(s1||s2){ r+=`\nSUPERVISOR\n`; if(s1) r+=` * ${full(s1).trim()}\n`; if(s2) r+=` * ${full(s2).trim()}\n`; } r = r.trim(); document.getElementById('out').style.display='block'; document.getElementById('out').value=r; document.getElementById('copyBtn').style.display='block'; document.getElementById('copyBtn').innerText='📋 Copy Report'; }
 function copyR(){ const out=document.getElementById('out'); if(!out.value){ alert('Pindutin mo muna Generate Report'); return; } let forMessenger = "```\n" + out.value + "\n```"; out.value = forMessenger; out.style.display='block'; out.focus(); out.select(); try{ document.execCommand('copy'); document.getElementById('copyBtn').innerText='✅ Copied! Paste mo na!'; } catch(e){ alert('Diinan mo matagal yung itim na box, Select All > Copy'); } if(navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(forMessenger).then(()=>{ document.getElementById('copyBtn').innerText='✅ Copied! Paste mo na!'; }); } }
-async function saveToSheets(){ const status=document.getElementById('saveStatus'); status.innerText="⏳ Nagse-save... wag mo muna isara"; document.getElementById('saveBtn').innerText="⏳ SAVING..."; let personToDispatch={}; document.querySelectorAll('.mbox').forEach(m=>{ const mob=m.querySelector('.mobile').value || ""; let aor=m.querySelector('.aor').value || ""; if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim() || "TYPE MO AOR"; aor=aor.toUpperCase(); } m.querySelectorAll('.person').forEach(s=>{ if(s.value) personToDispatch[s.value]={mobile:mob,aor:aor}; }); }); let radioVal=document.getElementById('radio').value || ""; let sup1=document.getElementById('supa').value || ""; let sup2=document.getElementById('supb').value || ""; let supText=[sup1?full(sup1):"", sup2?full(sup2):""].filter(Boolean).join(" / "); let rows=all.map(name=>{ let d=personToDispatch[name]||{mobile:"",aor:""}; let role=""; if(name===radioVal) role="RADIO OPERATOR"; if(name===sup1||name===sup2) role=role?role+" + SUPERVISOR":"SUPERVISOR"; return {date:document.getElementById('date').value, name:full(name), status:data[name], mobile:d.mobile, aor:d.aor, radio:name===radioVal?"YES":"NO", supervisor:(name===sup1||name===sup2)?"YES":"NO", role:role}; }); try{ const res = await fetch(SCRIPT_URL, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify({rows:rows, timestamp:new Date().toISOString()}) }); status.innerText="✅ SENT! Check mo sa Google Sheets mo."; document.getElementById('saveBtn').innerText="💾 SAVE TO GOOGLE SHEETS"; }catch(e){ status.innerText="⚠️ Error: " + e.message; document.getElementById('saveBtn').innerText="💾 SAVE TO GOOGLE SHEETS"; } }
+async function saveToSheets(){ const status=document.getElementById('saveStatus'); status.innerText="⏳ Nagse-save... wag mo muna isara"; document.getElementById('saveBtn').innerText="⏳ SAVING..."; let personToDispatch={}; document.querySelectorAll('.mbox').forEach(m=>{ const mob=m.querySelector('.mobile').value || ""; let aor=m.querySelector('.aor').value || ""; if(aor==="TASKING(AOR) - TYPE MO DITO"){ aor=m.querySelector('.customAOR').value.trim() || "TYPE MO AOR"; aor=aor.toUpperCase(); } m.querySelectorAll('.person').forEach(s=>{ if(s.value) personToDispatch[s.value]={mobile:mob,aor:aor}; }); }); let radioVal=document.getElementById('radio').value || ""; let sup1=document.getElementById('supa').value || ""; let sup2=document.getElementById('supb').value || ""; let supText=[sup1?full(sup1):"", sup2?full(sup2):""].filter(Boolean).join(" / "); let rows=all.map(name=>{ let d=personToDispatch[name]||{mobile:"",aor:""}; let role=""; if(name===radioVal) role="RADIO OPERATOR"; if(name===sup1||name===sup2) role=role?role+" + SUPERVISOR":"SUPERVISOR"; return {date:document.getElementById('date').value, name:full(name), status:data[name], mobile:d.mobile, aor:d.aor, radio:name===radioVal?"YES":"NO", supervisor:(name===sup1||name===sup2)?"YES":"NO", role:role}; }); try{ const res = await fetch(SCRIPT_URL, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify({rows:rows, timestamp:new Date().toISOString()}) }); status.innerText="✅ SENT! Check mo sa Google Sheets mo."; document.getElementById('saveBtn').innerText="✅ GENERATE & SAVE"; }catch(e){ status.innerText="⚠️ Error: " + e.message; document.getElementById('saveBtn').innerText="✅ GENERATE & SAVE"; } }
 async function loadFromSheet(){
   let dateStr = document.getElementById('date').value;
   try{
@@ -263,8 +265,6 @@ async function loadFromSheet(){
    
       let fullToShort = {};
       all.forEach(shortName => { fullToShort[full(shortName)] = shortName; });
-
-     
       res.rows.forEach(row => {
         let shortName = fullToShort[row.name] || row.name;
         if(data[shortName] !== undefined) data[shortName] = row.status;
@@ -290,11 +290,11 @@ async function loadFromSheet(){
         boxes = document.querySelectorAll('.mbox');
       }
       groups.forEach((g, idx) => {
-        let box = boxes[idx]
+        let box = boxes[idx];
         if(!box) return;
         let mobSel = box.querySelector('.mobile');
         if(mobSel) mobSel.value = g.mobile;
-        let aorSel = box.querySelector('.aor')
+  let aorSel = box.querySelector('.aor');
         if(aorSel){
           let found = [...aorSel.options].some(o => o.value === g.aor || o.text === g.aor);
           if(found){
@@ -327,12 +327,9 @@ while(personSels.length < g.members.length && addBtn){
       if(radioShort && document.getElementById('radio')) document.getElementById('radio').value = radioShort;
       if(supShorts[0] && document.getElementById('supa')) document.getElementById('supa').value = supShorts[0];
       if(supShorts[1] && document.getElementById('supb')) document.getElementById('supb').value = supShorts[1];
-
       renderChips();
-      try{ generateReport(); }catch(e){}
-let genBtn = [...document.querySelectorAll('button')].find(b => b.innerText.includes('Generate Report'));
-if(genBtn) genBtn.click();
-      alert("Na-load na galing Sheet, Pre! " + res.rows.length + " tao! Pati DISPATCH!");
+      try{gen(); }catch(e){}
+ alert("Na-load na galing Sheet" + res.rows.length + " tao! Pati DISPATCH!");
     } else {
       alert("Walang naka-save sa date na yan, Pre!");
     }
